@@ -1,0 +1,37 @@
+name: Kubernetes RBAC
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  privilege-diff:
+    name: RBAC privilege diff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base scanner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Check out the proposed merge tree as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Compare tracked RBAC manifests using the base scanner
+        working-directory: trusted
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rbac-gate-venv"
+          scanner="$RUNNER_TEMP/rbac-gate-venv/bin/python"
+          "$scanner" -m pip install --only-binary=:all: -r requirements.txt
+          "$scanner" -m ci.compare ../candidate

@@ -1,0 +1,20 @@
+name: Tests
+on: [push]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the test suite
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rbac-test-venv"
+          runner="$RUNNER_TEMP/rbac-test-venv/bin/python"
+          "$runner" -m pip install --only-binary=:all: -r requirements.txt
+          "$runner" -m unittest discover -s tests -v
+          "$runner" -m unittest ci.test_compare -v
